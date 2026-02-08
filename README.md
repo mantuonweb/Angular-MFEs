@@ -23,6 +23,7 @@ This project demonstrates a Micro Frontend (MFE) architecture using:
 - **Angular 19**
 - **Webpack 5 Module Federation**
 - **@angular-architects/module-federation**
+- **Standalone Components** (Modern Angular approach)
 
 ### What is Module Federation?
 
@@ -46,7 +47,7 @@ Module Federation allows multiple independent builds to form a single applicatio
 │  │           Shell App (Host) - Port 4200            │  │
 │  │  ┌─────────────┐         ┌──────────────────┐    │  │
 │  │  │    Home     │         │  Remote Feature  │    │  │
-│  │  │   (Local)   │         │  (Loaded from    │    │  │
+│  │  │ (Standalone)│         │  (Loaded from    │    │  │
 │  │  │             │         │   Remote App)    │    │  │
 │  │  └─────────────┘         └──────────────────┘    │  │
 │  │                                  ▲                │  │
@@ -81,14 +82,13 @@ Angular-MFES/
 ├── shell-app/                    # Host Application (Port 4200)
 │   ├── src/
 │   │   ├── app/
-│   │   │   ├── home/            # Local home module
+│   │   │   ├── home/            # Local home component (standalone)
 │   │   │   │   ├── home.component.ts
 │   │   │   │   ├── home.component.html
-│   │   │   │   ├── home.component.css
-│   │   │   │   └── home.module.ts
+│   │   │   │   └── home.component.css
 │   │   │   ├── app.component.ts
-│   │   │   ├── app.module.ts
-│   │   │   └── app-routing.module.ts
+│   │   │   ├── app.config.ts    # App configuration
+│   │   │   └── app.routes.ts    # Routing configuration
 │   │   └── main.ts
 │   ├── webpack.config.js         # Module Federation config
 │   ├── tsconfig.json
@@ -116,11 +116,11 @@ Angular-MFES/
 
 ## 🚀 Installation & Setup
 
-### Step 1: Create Shell Application
+### Step 1: Create Shell Application (Standalone)
 
 ```bash
-# Create new Angular app
-ng new shell-app --routing
+# Create new Angular app with standalone components
+ng new shell-app --routing --standalone
 
 # Navigate to project
 cd shell-app
@@ -223,16 +223,27 @@ import { Component } from '@angular/core';
   templateUrl: './my-feature.component.html',
   styleUrls: ['./my-feature.component.css']
 })
-export class MyFeatureComponent { }
+export class MyFeatureComponent {
+  title = 'Remote Micro Frontend';
+  port = '4201';
+}
 ```
 
 #### 4. my-feature.component.html
 
 ```html:remote-app/src/app/features/my-feature/my-feature.component.html
 <div class="feature-container">
-  <h2>Remote Micro Frontend</h2>
+  <h2>{{ title }}</h2>
   <p>This component is loaded from the remote application!</p>
-  <p>Port: 4201</p>
+  <p>Port: {{ port }}</p>
+  <div class="info-box">
+    <h3>Features:</h3>
+    <ul>
+      <li>✅ Loaded dynamically at runtime</li>
+      <li>✅ Independent deployment</li>
+      <li>✅ Shared dependencies with host</li>
+    </ul>
+  </div>
 </div>
 ```
 
@@ -255,6 +266,28 @@ h2 {
 p {
   margin: 5px 0;
   color: #333;
+}
+
+.info-box {
+  background-color: white;
+  padding: 15px;
+  border-radius: 4px;
+  margin-top: 15px;
+}
+
+.info-box h3 {
+  color: #1976d2;
+  margin-top: 0;
+}
+
+.info-box ul {
+  list-style-type: none;
+  padding-left: 0;
+}
+
+.info-box li {
+  padding: 5px 0;
+  color: #555;
 }
 ```
 
@@ -303,137 +336,38 @@ module.exports = withModuleFederationPlugin({
 });
 ```
 
-#### 2. Create Home Module
+#### 2. app.config.ts
 
-```bash
-ng generate module home --routing
-ng generate component home
-```
+```typescript:shell-app/src/app/app.config.ts
+import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+import { provideRouter } from '@angular/router';
 
-#### 3. home.module.ts
+import { routes } from './app.routes';
 
-```typescript:shell-app/src/app/home/home.module.ts
-import { NgModule } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule, Routes } from '@angular/router';
-import { HomeComponent } from './home.component';
-
-const routes: Routes = [
-  { path: '', component: HomeComponent }
-];
-
-@NgModule({
-  declarations: [
-    HomeComponent
-  ],
-  imports: [
-    CommonModule,
-    RouterModule.forChild(routes)
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideZoneChangeDetection({ eventCoalescing: true }), 
+    provideRouter(routes)
   ]
-})
-export class HomeModule { }
+};
 ```
 
-#### 4. home.component.ts
+#### 3. app.routes.ts
 
-```typescript:shell-app/src/app/home/home.component.ts
-import { Component } from '@angular/core';
-
-@Component({
-  selector: 'app-home',
-  templateUrl: './home.component.html',
-  styleUrls: ['./home.component.css']
-})
-export class HomeComponent { }
-```
-
-#### 5. home.component.html
-
-```html:shell-app/src/app/home/home.component.html
-<div class="home-container">
-  <h1>Shell Application (Host)</h1>
-  <p>Welcome to the Micro Frontend Architecture</p>
-  <div class="info-box">
-    <h3>Available Micro Frontends:</h3>
-    <ul>
-      <li>Remote Feature (Port 4201)</li>
-    </ul>
-  </div>
-  <nav>
-    <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">Home</a>
-    <a routerLink="/remote-feature" routerLinkActive="active">Remote Feature</a>
-  </nav>
-</div>
-```
-
-#### 6. home.component.css
-
-```css:shell-app/src/app/home/home.component.css
-.home-container {
-  padding: 20px;
-}
-
-.info-box {
-  background-color: #f0f0f0;
-  padding: 15px;
-  border-radius: 8px;
-  margin: 20px 0;
-}
-
-.info-box h3 {
-  margin-top: 0;
-  color: #1976d2;
-}
-
-.info-box ul {
-  list-style-type: none;
-  padding-left: 0;
-}
-
-.info-box li {
-  padding: 5px 0;
-}
-
-nav {
-  margin-top: 20px;
-  display: flex;
-  gap: 15px;
-}
-
-nav a {
-  padding: 10px 20px;
-  text-decoration: none;
-  background-color: #1976d2;
-  color: white;
-  border-radius: 4px;
-  transition: background-color 0.3s;
-}
-
-nav a:hover {
-  background-color: #1565c0;
-}
-
-nav a.active {
-  background-color: #0d47a1;
-}
-```
-
-#### 7. app-routing.module.ts
-
-```typescript:shell-app/src/app/app-routing.module.ts
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+```typescript:shell-app/src/app/app.routes.ts
 import { loadRemoteModule } from '@angular-architects/module-federation';
+import { Routes } from '@angular/router';
 
-const routes: Routes = [
+export const routes: Routes = [
   {
     path: '',
     redirectTo: 'home',
-    pathMatch: 'full'
+    pathMatch: 'full',
   },
   {
     path: 'home',
-    loadChildren: () => import('./home/home.module').then(m => m.HomeModule)
+    loadComponent: () =>
+      import('./home/home.component').then((c) => c.HomeComponent),
   },
   {
     path: 'remote-feature',
@@ -441,35 +375,179 @@ const routes: Routes = [
       loadRemoteModule({
         type: 'module',
         remoteEntry: 'http://localhost:4201/remoteEntry.js',
-        exposedModule: './MyFeatureModule'
-      })
-      .then(m => m.MyFeatureModule)
-      .catch(err => {
-        console.error('Error loading remote module:', err);
-        throw err;
-      })
-  }
+        exposedModule: './MyFeatureModule',
+      }).then((m) => m.MyFeatureModule),
+  },
 ];
+```
 
-@NgModule({
-  imports: [RouterModule.forRoot(routes)],
-  exports: [RouterModule]
+#### 4. Create Home Component (Standalone)
+
+```bash
+ng generate component home --standalone
+```
+
+#### 5. home.component.ts
+
+```typescript:shell-app/src/app/home/home.component.ts
+import { Component } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+
+@Component({
+  selector: 'app-home',
+  standalone: true,
+  imports: [RouterLink, RouterLinkActive],
+  templateUrl: './home.component.html',
+  styleUrls: ['./home.component.css']
 })
-export class AppRoutingModule { }
+export class HomeComponent {
+  title = 'Shell Application (Host)';
+  microFrontends = [
+    { name: 'Remote Feature', port: 4201, route: '/remote-feature' }
+  ];
+}
+```
+
+#### 6. home.component.html
+
+```html:shell-app/src/app/home/home.component.html
+<div class="home-container">
+  <h1>{{ title }}</h1>
+  <p>Welcome to the Micro Frontend Architecture</p>
+  
+  <div class="info-box">
+    <h3>🚀 Available Micro Frontends:</h3>
+    <ul>
+      <li *ngFor="let mfe of microFrontends">
+        {{ mfe.name }} (Port {{ mfe.port }})
+      </li>
+    </ul>
+  </div>
+
+  <div class="features-box">
+    <h3>✨ Architecture Features:</h3>
+    <ul>
+      <li>✅ Standalone Components (Modern Angular)</li>
+      <li>✅ Module Federation (Webpack 5)</li>
+      <li>✅ Runtime Module Loading</li>
+      <li>✅ Independent Deployments</li>
+      <li>✅ Shared Dependencies</li>
+    </ul>
+  </div>
+  
+  <nav class="navigation">
+    <a 
+      routerLink="/home" 
+      routerLinkActive="active" 
+      [routerLinkActiveOptions]="{exact: true}"
+      class="nav-button">
+      🏠 Home
+    </a>
+    <a 
+      routerLink="/remote-feature" 
+      routerLinkActive="active"
+      class="nav-button">
+      🔌 Remote Feature
+    </a>
+  </nav>
+</div>
+```
+
+#### 7. home.component.css
+
+```css:shell-app/src/app/home/home.component.css
+.home-container {
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+h1 {
+  color: #1976d2;
+  margin-bottom: 10px;
+}
+
+p {
+  color: #666;
+  font-size: 1.1em;
+  margin-bottom: 30px;
+}
+
+.info-box,
+.features-box {
+  background-color: #f0f0f0;
+  padding: 20px;
+  border-radius: 8px;
+  margin: 20px 0;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.info-box h3,
+.features-box h3 {
+  margin-top: 0;
+  color: #1976d2;
+  font-size: 1.2em;
+}
+
+.info-box ul,
+.features-box ul {
+  list-style-type: none;
+  padding-left: 0;
+}
+
+.info-box li,
+.features-box li {
+  padding: 8px 0;
+  color: #333;
+  font-size: 1em;
+}
+
+.navigation {
+  margin-top: 30px;
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.nav-button {
+  padding: 12px 24px;
+  text-decoration: none;
+  background-color: #1976d2;
+  color: white;
+  border-radius: 4px;
+  transition: all 0.3s ease;
+  font-weight: 500;
+  display: inline-block;
+}
+
+.nav-button:hover {
+  background-color: #1565c0;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.nav-button.active {
+  background-color: #0d47a1;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
 ```
 
 #### 8. app.component.ts
 
 ```typescript:shell-app/src/app/app.component.ts
 import { Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-root',
+  standalone: true,
+  imports: [RouterOutlet],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
 export class AppComponent {
-  title = 'Shell Application';
+  title = 'Micro Frontend Shell';
+  currentYear = new Date().getFullYear();
 }
 ```
 
@@ -478,14 +556,17 @@ export class AppComponent {
 ```html:shell-app/src/app/app.component.html
 <div class="app-container">
   <header>
-    <h1>🚀 Micro Frontend Shell</h1>
-    <p>Module Federation with Angular</p>
+    <h1>🚀 {{ title }}</h1>
+    <p>Module Federation with Angular 19</p>
   </header>
+  
   <main>
     <router-outlet></router-outlet>
   </main>
+  
   <footer>
-    <p>Shell App running on port 4200 | Remote App on port 4201</p>
+    <p>Shell App (Port 4200) | Remote App (Port 4201)</p>
+    <p>&copy; {{ currentYear }} - Micro Frontend Architecture</p>
   </footer>
 </div>
 ```
@@ -494,7 +575,7 @@ export class AppComponent {
 
 ```css:shell-app/src/app/app.component.css
 .app-container {
-  font-family: Arial, sans-serif;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -505,38 +586,43 @@ header {
   color: white;
   padding: 30px 20px;
   text-align: center;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
 }
 
 header h1 {
   margin: 0 0 10px 0;
-  font-size: 2em;
+  font-size: 2.5em;
+  font-weight: 600;
 }
 
 header p {
   margin: 0;
-  opacity: 0.9;
+  opacity: 0.95;
+  font-size: 1.1em;
 }
 
 main {
   flex: 1;
   padding: 20px;
-  max-width: 1200px;
-  margin: 0 auto;
-  width: 100%;
+  background-color: #fafafa;
 }
 
 footer {
   background-color: #f5f5f5;
-  padding: 15px;
+  padding: 20px;
   text-align: center;
   color: #666;
   border-top: 1px solid #ddd;
 }
 
 footer p {
-  margin: 0;
+  margin: 5px 0;
   font-size: 0.9em;
+}
+
+footer p:first-child {
+  font-weight: 500;
+  color: #333;
 }
 ```
 
@@ -582,15 +668,21 @@ remotes: {
 }
 ```
 
-### 2. Runtime Loading
+### 2. Runtime Loading with Standalone Components
 
 ```typescript
-// Shell loads remote module at runtime
-loadRemoteModule({
-  type: 'module',
-  remoteEntry: 'http://localhost:4201/remoteEntry.js',
-  exposedModule: './MyFeatureModule'
-})
+// Shell loads remote module at runtime using app.routes.ts
+export const routes: Routes = [
+  {
+    path: 'remote-feature',
+    loadChildren: () =>
+      loadRemoteModule({
+        type: 'module',
+        remoteEntry: 'http://localhost:4201/remoteEntry.js',
+        exposedModule: './MyFeatureModule',
+      }).then((m) => m.MyFeatureModule),
+  },
+];
 ```
 
 ### 3. Shared Dependencies
@@ -608,6 +700,19 @@ shared: {
 ### 4. Lazy Loading
 
 The remote module is only loaded when the user navigates to `/remote-feature`, not on initial page load.
+
+### 5. Standalone Components Architecture
+
+```typescript
+// Modern Angular approach with standalone components
+@Component({
+  selector: 'app-home',
+  standalone: true,
+  imports: [RouterLink, RouterLinkActive],
+  // ...
+})
+export class HomeComponent { }
+```
 
 ## 🐛 Troubleshooting
 
@@ -655,11 +760,10 @@ ng serve --port 4201
 **Error:**
 ```
 npm error ERESOLVE unable to resolve dependency tree
-npm error peer @angular-devkit/build-angular@">=20.0.0" from ngx-build-plus@20.0.0
 ```
 
 **Why it happens:**
-- Version mismatch between `@angular-devkit/build-angular` and `ngx-build-plus`
+- Version mismatch between Angular packages
 - Peer dependency conflicts
 
 **Solution:**
@@ -777,341 +881,4 @@ rm -rf node_modules/.cache
 rm -rf .angular node_modules/.cache dist
 npm install
 ng serve
-```
-
-## 🚀 Advanced Topics
-
-### 1. Dynamic Remote Configuration
-
-Create environment-based configuration:
-
-```json:shell-app/src/assets/mfe.config.json
-{
-  "remotes": {
-    "remoteApp": "http://localhost:4201/remoteEntry.js"
-  }
-}
-```
-
-```typescript:shell-app/src/app/app-routing.module.ts
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
-import { loadRemoteModule } from '@angular-architects/module-federation';
-
-const routes: Routes = [
-  {
-    path: 'remote-feature',
-    loadChildren: () =>
-      fetch('/assets/mfe.config.json')
-        .then(res => res.json())
-        .then(config => 
-          loadRemoteModule({
-            type: 'module',
-            remoteEntry: config.remotes.remoteApp,
-            exposedModule: './MyFeatureModule'
-          })
-        )
-        .then(m => m.MyFeatureModule)
-  }
-];
-
-@NgModule({
-  imports: [RouterModule.forRoot(routes)],
-  exports: [RouterModule]
-})
-export class AppRoutingModule { }
-```
-
-### 2. Shared Services Across MFEs
-
-```typescript:shared/services/shared-state.service.ts
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
-
-export interface AppState {
-  user?: any;
-  theme?: string;
-  [key: string]: any;
-}
-
-@Injectable({ providedIn: 'root' })
-export class SharedStateService {
-  private state$ = new BehaviorSubject<AppState>({});
-  
-  getState(): Observable<AppState> {
-    return this.state$.asObservable();
-  }
-  
-  setState(data: Partial<AppState>): void {
-    this.state$.next({ ...this.state$.value, ...data });
-  }
-  
-  clearState(): void {
-    this.state$.next({});
-  }
-}
-```
-
-Usage in components:
-
-```typescript
-import { Component, OnInit } from '@angular/core';
-import { SharedStateService } from '../services/shared-state.service';
-
-@Component({
-  selector: 'app-my-feature',
-  template: `
-    <div>
-      <h2>Shared State: {{ (state$ | async)?.user?.name }}</h2>
-      <button (click)="updateState()">Update State</button>
-    </div>
-  `
-})
-export class MyFeatureComponent implements OnInit {
-  state$ = this.sharedState.getState();
-  
-  constructor(private sharedState: SharedStateService) {}
-  
-  ngOnInit() {
-    this.sharedState.setState({ user: { name: 'John Doe' } });
-  }
-  
-  updateState() {
-    this.sharedState.setState({ theme: 'dark' });
-  }
-}
-```
-
-### 3. Authentication Across MFEs
-
-```typescript:shared/services/auth.service.ts
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { Router } from '@angular/router';
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  roles: string[];
-}
-
-@Injectable({ providedIn: 'root' })
-export class AuthService {
-  private currentUser$ = new BehaviorSubject<User | null>(null);
-  private isAuthenticated$ = new BehaviorSubject<boolean>(false);
-  
-  constructor(private router: Router) {
-    this.loadUserFromStorage();
-  }
-  
-  login(email: string, password: string): Observable<User> {
-    // Implement your login logic
-    return new Observable(observer => {
-      // Simulate API call
-      const user: User = {
-        id: '1',
-        name: 'John Doe',
-        email: email,
-        roles: ['user']
-      };
-      
-      this.currentUser$.next(user);
-      this.isAuthenticated$.next(true);
-      localStorage.setItem('user', JSON.stringify(user));
-      
-      observer.next(user);
-      observer.complete();
-    });
-  }
-  
-  logout(): void {
-    this.currentUser$.next(null);
-    this.isAuthenticated$.next(false);
-    localStorage.removeItem('user');
-    this.router.navigate(['/login']);
-  }
-  
-  getCurrentUser(): Observable<User | null> {
-    return this.currentUser$.asObservable();
-  }
-  
-  isAuthenticated(): Observable<boolean> {
-    return this.isAuthenticated$.asObservable();
-  }
-  
-  hasRole(role: string): boolean {
-    const user = this.currentUser$.value;
-    return user ? user.roles.includes(role) : false;
-  }
-  
-  private loadUserFromStorage(): void {
-    const userJson = localStorage.getItem('user');
-    if (userJson) {
-      const user = JSON.parse(userJson);
-      this.currentUser$.next(user);
-      this.isAuthenticated$.next(true);
-    }
-  }
-}
-```
-
-Auth Guard:
-
-```typescript:shared/guards/auth.guard.ts
-import { Injectable } from '@angular/core';
-import { CanActivate, Router, UrlTree } from '@angular/router';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
-import { AuthService } from '../services/auth.service';
-
-@Injectable({ providedIn: 'root' })
-export class AuthGuard implements CanActivate {
-  constructor(
-    private authService: AuthService,
-    private router: Router
-  ) {}
-  
-  canActivate(): Observable<boolean | UrlTree> {
-    return this.authService.isAuthenticated().pipe(
-      map(isAuth => {
-        if (isAuth) {
-          return true;
-        }
-        return this.router.createUrlTree(['/login']);
-      })
-    );
-  }
-}
-```
-
-### 4. Multiple Remotes
-
-```javascript:shell-app/webpack.config.js
-const { shareAll, withModuleFederationPlugin } = require('@angular-architects/module-federation/webpack');
-
-module.exports = withModuleFederationPlugin({
-  remotes: {
-    "remoteApp": "http://localhost:4201/remoteEntry.js",
-    "productsApp": "http://localhost:4202/remoteEntry.js",
-    "ordersApp": "http://localhost:4203/remoteEntry.js",
-  },
-
-  shared: {
-    ...shareAll({ 
-      singleton: true, 
-      strictVersion: true, 
-      requiredVersion: 'auto' 
-    }),
-  },
-});
-```
-
-Routing for multiple remotes:
-
-```typescript:shell-app/src/app/app-routing.module.ts
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
-import { loadRemoteModule } from '@angular-architects/module-federation';
-
-const routes: Routes = [
-  {
-    path: '',
-    redirectTo: 'home',
-    pathMatch: 'full'
-  },
-  {
-    path: 'home',
-    loadChildren: () => import('./home/home.module').then(m => m.HomeModule)
-  },
-  {
-    path: 'remote-feature',
-    loadChildren: () =>
-      loadRemoteModule({
-        type: 'module',
-        remoteEntry: 'http://localhost:4201/remoteEntry.js',
-        exposedModule: './MyFeatureModule'
-      }).then(m => m.MyFeatureModule)
-  },
-  {
-    path: 'products',
-    loadChildren: () =>
-      loadRemoteModule({
-        type: 'module',
-        remoteEntry: 'http://localhost:4202/remoteEntry.js',
-        exposedModule: './ProductsModule'
-      }).then(m => m.ProductsModule)
-  },
-  {
-    path: 'orders',
-    loadChildren: () =>
-      loadRemoteModule({
-        type: 'module',
-        remoteEntry: 'http://localhost:4203/remoteEntry.js',
-        exposedModule: './OrdersModule'
-      }).then(m => m.OrdersModule)
-  }
-];
-
-@NgModule({
-  imports: [RouterModule.forRoot(routes)],
-  exports: [RouterModule]
-})
-export class AppRoutingModule { }
-```
-
-### 5. Production Build & Deployment
-
-#### Build for Production
-
-```bash
-# Build remote app
-cd remote-app
-ng build --configuration production
-
-# Build shell app
-cd ../shell-app
-ng build --configuration production
-```
-
-#### Environment-specific Configuration
-
-```typescript:shell-app/src/environments/environment.prod.ts
-export const environment = {
-  production: true,
-  remotes: {
-    remoteApp: 'https://remote.yourdomain.com/remoteEntry.js',
-    productsApp: 'https://products.yourdomain.com/remoteEntry.js',
-    ordersApp: 'https://orders.yourdomain.com/remoteEntry.js',
-  }
-};
-```
-
-```typescript:shell-app/src/environments/environment.ts
-export const environment = {
-  production: false,
-  remotes: {
-    remoteApp: 'http://localhost:4201/remoteEntry.js',
-    productsApp: 'http://localhost:4202/remoteEntry.js',
-    ordersApp: 'http://localhost:4203/remoteEntry.js',
-  }
-};
-```
-
-Update routing to use environment:
-
-```typescript:shell-app/src/app/app-routing.module.ts
-import { environment } from '../environments/environment';
-
-const routes: Routes = [
-  {
-    path: 'remote-feature',
-    loadChildren: () =>
-      loadRemoteModule({
-        type: 'module',
-        remoteEntry: environment.remotes.remoteApp,
-        exposedModule: './MyFeatureModule'
-      }).then(m => m.MyFeatureModule)
-  }
-];
 ```
