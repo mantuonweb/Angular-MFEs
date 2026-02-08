@@ -1,0 +1,47 @@
+.home-container {
+  padding: 20px;
+}
+
+.info-box {
+  background-color: #f0f0f0;
+  padding: 15px;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+.info-box h3 {
+  margin-top: 0;
+  color: #1976d2;
+}
+
+.info-box ul {
+  list-style-type: none;
+  padding-left: 0;
+}
+
+.info-box li {
+  padding: 5px 0;
+}
+
+nav {
+  margin-top: 20px;
+  display: flex;
+  gap: 15px;
+}
+
+nav a {
+  padding: 10px 20px;
+  text-decoration: none;
+  background-color: #1976d2;
+  color: white;
+  border-radius: 4px;
+  transition: background-color 0.3s;
+}
+
+nav a:hover {
+  background-color: #1565c0;
+}
+
+nav a.active {
+  background-color: #0d47a1;
+}

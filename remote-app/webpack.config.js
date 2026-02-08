@@ -2,14 +2,17 @@ const { shareAll, withModuleFederationPlugin } = require('@angular-architects/mo
 
 module.exports = withModuleFederationPlugin({
 
-  name: 'remote-app',
+  name: 'remoteEntry',
 
   exposes: {
-    './Component': './src/app/app.component.ts',
+    './MyFeatureModule': './src/app/features/my-feature/my-feature.module.ts',
   },
 
   shared: {
-    ...shareAll({ singleton: true, strictVersion: true, requiredVersion: 'auto' }),
+    ...shareAll({ 
+      singleton: true, 
+      strictVersion: true, 
+      requiredVersion: 'auto' 
+    }),
   },
-
 });
